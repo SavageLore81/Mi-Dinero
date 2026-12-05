@@ -27,3 +27,6 @@ Add one-time or recurring bills, track upcoming and overdue due dates, and mark 
 
 ## Safer backup and restore (v3)
 Backups include accounts, transactions, bill reminders, payment histories and theme. Restore validates the file before changing data and automatically downloads a safety backup first. Choose REPLACE to replace current data or MERGE to combine accounts/transactions/bills by ID. Older bill backup fields such as dueDate are normalized to due. A merge keeps existing records and adds records absent from the current device.
+
+## Payment History (v5)
+The Bills screen now separates unpaid upcoming/overdue reminders from a Payment History section. Payment History lists each saved payment with the bill name, date, amount, and account when the backup recorded one. Existing payment entries are displayed from the saved bill `payments` arrays; this feature does not delete or rewrite those entries.
