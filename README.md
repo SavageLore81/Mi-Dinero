@@ -19,3 +19,7 @@ Upload every file in this folder to the root of a GitHub repository, enable GitH
 
 ## Important
 Data is stored in the browser on the device. Export JSON backups regularly. Clearing browser/app data can erase locally stored records.
+
+
+## Bill Reminders
+Add one-time or recurring bills, track upcoming and overdue due dates, and mark bills paid. Marking a bill paid records an expense in the selected account register. Recurring bills advance to the next due date. Bill reminders are stored in local app data and included in JSON backups.
