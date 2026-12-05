@@ -1,0 +1,18 @@
+MI DINERO — UPLOAD INSTRUCTIONS
+
+1. Download this ZIP and extract it on your phone.
+2. Open the extracted Mi-Dinero-Fresh folder.
+3. In GitHub, open SavageLore81/Mi-Dinero and choose Add file > Upload files.
+4. Upload the SIX app files from this folder to the repository ROOT (not inside a new folder):
+   index.html
+   service-worker.js
+   manifest.webmanifest
+   icon.svg
+   icon-192.png
+   icon-512.png
+5. Delete the old file named Index.html (capital I). The home page must be named exactly index.html (all lowercase).
+6. Commit the changes.
+7. Open Settings > Pages and confirm deployment source is main / (root).
+8. Wait for GitHub Pages to finish publishing. Then open the website in Chrome first. Once the updated website works, close and reopen the installed app.
+
+Do not clear app storage, browser data, or uninstall Mi Dinero. The new app intentionally keeps the existing local data key.
