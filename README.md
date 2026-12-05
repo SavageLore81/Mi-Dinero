@@ -23,3 +23,7 @@ Data is stored in the browser on the device. Export JSON backups regularly. Clea
 
 ## Bill Reminders
 Add one-time or recurring bills, track upcoming and overdue due dates, and mark bills paid. Marking a bill paid records an expense in the selected account register. Recurring bills advance to the next due date. Bill reminders are stored in local app data and included in JSON backups.
+
+
+## Safer backup and restore (v3)
+Backups include accounts, transactions, bill reminders, payment histories and theme. Restore validates the file before changing data and automatically downloads a safety backup first. Choose REPLACE to replace current data or MERGE to combine accounts/transactions/bills by ID. Older bill backup fields such as dueDate are normalized to due. A merge keeps existing records and adds records absent from the current device.
