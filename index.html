@@ -61,7 +61,85 @@ function billFormMarkup(b={}){let accountOptions=state.accounts.map(a=>`<option 
 function saveBillFields(fd,b){let amount=Number(fd.get('amount')),name=String(fd.get('name')).trim(),due=String(fd.get('due')),accountId=String(fd.get('accountId'));if(!name||!Number.isFinite(amount)||amount<=0||!due||!account(accountId)){toast('Check the bill details and try again.');return false;}b.name=name;b.amount=amount;b.category=String(fd.get('category')||'Other');b.due=due;b.frequency=String(fd.get('frequency')||'once');b.accountId=accountId;return true;}
 function addBill(){if(!state.accounts.length){toast('Add an account before creating a bill.');return;}modal('Add bill',billFormMarkup({due:today(),frequency:'once'}),fd=>{let b={id:'bill-'+crypto.randomUUID(),name:'',amount:0,due:today(),frequency:'once',accountId:state.accounts[0].id,category:'Other',paid:false,payments:[]};if(!saveBillFields(fd,b))return;state.bills=state.bills||[];state.bills.push(b);save();closeModal();renderBills();toast('Bill reminder saved');});}
 function editBill(id){let b=(state.bills||[]).find(x=>x.id===id);if(!b)return;modal('Edit bill',billFormMarkup(b),fd=>{if(!saveBillFields(fd,b))return;save();closeModal();renderBills();toast('Bill reminder updated');});}
-function markBillPaid(id){let b=(state.bills||[]).find(x=>x.id===id);if(!b||b.paid)return;let a=account(b.accountId);if(!a){toast('The payment account is unavailable.');return;}if(!confirm(`Record ${money(b.amount)} for ${b.name} as an expense from ${a.name}?`))return;let date=today();a.transactions.push({id:'tx-'+crypto.randomUUID(),description:b.name,amount:-Number(b.amount),date,created:Date.now(),cleared:false,kind:'expense'});b.payments=b.payments||[];b.payments.push({id:'payment-'+crypto.randomUUID(),date,amount:Number(b.amount),accountId:a.id,accountName:a.name});if(b.frequency==='once')b.paid=true;else{b.due=nextBillDate(b.due,b.frequency);b.paid=false;}save();renderBills();toast('Payment recorded in your register');}
+
+function completeBillPayment(b,a,recordExpense){
+if(!b||b.paid)return;
+if(recordExpense&&!a){
+toast('The payment account is unavailable.');
+return;
+}
+let date=today();
+if(recordExpense){
+a.transactions.push({
+id:'tx-'+crypto.randomUUID(),
+description:b.name,
+amount:-Number(b.amount),
+date,
+created:Date.now(),
+cleared:false,
+kind:'expense'
+});
+}
+b.payments=b.payments||[];
+b.payments.push({
+id:'payment-'+crypto.randomUUID(),
+date,
+amount:Number(b.amount),
+accountId:recordExpense?a.id:null,
+accountName:recordExpense?a.name:'Register not updated',
+recordedInRegister:Boolean(recordExpense)
+});
+if(b.frequency==='once')b.paid=true;
+else{
+b.due=nextBillDate(b.due,b.frequency);
+b.paid=false;
+}
+save();
+closeModal();
+renderBills();
+toast(recordExpense
+?'Payment recorded in your register'
+:'Bill marked paid; account register unchanged');
+}
+
+function markBillPaid(id){
+let b=(state.bills||[]).find(x=>x.id===id);
+if(!b||b.paid)return;
+let a=account(b.accountId);
+modal('Mark bill paid',`
+<p>How would you like to record
+<strong>${esc(b.name)}</strong> for
+<strong>${money(b.amount)}</strong>?</p>
+<p class="small muted">
+${a?'Payment account: '+esc(a.name):
+'The selected payment account is unavailable.'}
+</p>
+<div class="field">
+<button class="btn primary full" type="button"
+id="recordBillExpense" ${a?'':'disabled'}>
+Record expense + mark paid
+</button>
+</div>
+<div class="field">
+<button class="btn soft full" type="button"
+id="markBillOnly">
+Mark paid only
+</button>
+</div>
+<button class="btn full" type="button"
+id="cancelBillPayment">Cancel</button>
+<p class="small muted">
+“Mark paid only” adds the payment to Payment History
+but does not create a transaction or change any account balance.
+</p>
+`,null);
+$('recordBillExpense').addEventListener('click',
+()=>completeBillPayment(b,a,true));
+$('markBillOnly').addEventListener('click',
+()=>completeBillPayment(b,a,false));
+$('cancelBillPayment').addEventListener('click',closeModal);
+}
+
 function showView(name){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));document.querySelectorAll('.navitem').forEach(b=>b.classList.toggle('active',b.dataset.nav===name));document.querySelector('.bottomnav').style.display=name==='account'?'none':'';if(name==='home')renderHome();if(name==='accounts')renderAccounts();if(name==='transfers')renderTransferOptions();if(name==='history')renderHistory();if(name==='bills')renderBills();if(name==='settings'){applyTheme();renderBackupReminder();}window.scrollTo({top:0,behavior:'instant'});}
 function accountCard(a){return `<button class="account" data-open-account="${esc(a.id)}"><span class="accticon">${a.type==='checking'?'▣':'♧'}</span><span class="acctmeta"><span class="acctname">${esc(a.name)}</span><span class="accttype">${a.type==='checking'?'Checking':'Savings'} · ${a.transactions.length} transactions</span></span><span class="acctbalance">${money(balance(a))}</span><span class="chev">›</span></button>`;}
 function txMarkup(t,showAccount=false){let pos=t.amount>0;let kind=t.kind==='transfer'?'Transfer':pos?'Deposit':'Expense';let sign=pos?'+':'−';let a=t.accountId?account(t.accountId):null;let running='';if(a){let ordered=a.transactions.slice().sort((x,y)=>x.date.localeCompare(y.date)||x.created-y.created);let b=a.opening;for(const item of ordered){b+=item.amount;if(item.id===t.id){running=`<div class=\"txdate\">Balance after: ${money(b)}</div>`;break;}}}return `<div class="tx"><div class="txdot">${t.kind==='transfer'?'⇄':pos?'↙':'↗'}</div><div class="txmain"><div class="txdesc">${esc(t.description)}</div><div class="txdate">${esc(t.date)}${showAccount?' · '+esc(t.accountName):''}</div><span class="pill ${t.cleared?'cleared':''}">${kind}${t.cleared?' · Cleared':''}</span>${running}</div><div class="txamount ${pos?'positive':'negative'}">${sign}${money(Math.abs(t.amount))}</div></div>`;}
